@@ -77,7 +77,7 @@ and deploys; local collection does not commit, push or dispatch that workflow.
 To use that route, publish a reviewed compatible feed in that data repository
 first. A local file import changes only the current browser view.
 
-The redesign branch is not a live deployment. Fresh local Wield acquisition
+Fresh local Wield acquisition
 still requires the user's browser extension approval. A saved hosted probe was
 replayed through the Python exporter and this TypeScript reader: 26 retained
 items, zero reader rejections, two printer bundles and 24 parts/upgrades. This is
