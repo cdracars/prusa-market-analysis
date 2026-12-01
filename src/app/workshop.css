@@ -15,15 +15,23 @@ body {
   font-family: "Segoe UI", Arial, sans-serif;
   font-size: 15px;
 }
+.workspace {
+  --rail-width: 244px;
+  background: linear-gradient(
+    to right,
+    #202320 0 var(--rail-width),
+    transparent var(--rail-width)
+  );
+}
 .sidebar {
-  width: 244px;
+  width: var(--rail-width);
   background: #202320;
   color: #fff;
   border: 0;
   padding: 31px 18px;
 }
 .main-shell {
-  margin-left: 244px;
+  margin-left: var(--rail-width);
 }
 .brand {
   padding: 0 9px;
@@ -968,16 +976,15 @@ main {
   }
 }
 @media (max-width: 1250px) {
+  .workspace {
+    --rail-width: 216px;
+  }
   main {
     padding: 25px;
   }
   .sidebar {
-    width: 216px;
     padding-left: 13px;
     padding-right: 13px;
-  }
-  .main-shell {
-    margin-left: 216px;
   }
   .family-rail {
     grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -1048,6 +1055,9 @@ main {
   }
 }
 @media (max-width: 800px) {
+  .workspace {
+    background: none;
+  }
   .sidebar {
     position: static;
     width: auto;
