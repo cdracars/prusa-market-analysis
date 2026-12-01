@@ -8,6 +8,36 @@ import {
 } from "../src/lib/market.ts";
 import { snapshot } from "./fixture.ts";
 
+test("legacy whole printers survive material descriptions and bundled accessories", () => {
+  const rows = [
+    { title: "5 Prusa MK3S FDM Filament 3D Printers", category: "printer" },
+    {
+      title: "Original Prusa I3 MK3S+ With Enclosure (and filament if needed)",
+      category: "printer",
+    },
+    { title: "Enclosure for Prusa MK3S 3D Printer", category: "printer" },
+    { title: "1kg filament for Prusa MK3S printer", category: "printer" },
+    { title: "Prusa MK3S to MK4 upgrade kit", category: "upgrade" },
+    { title: "Prusa MK4S printer with spare nozzles", category: "printer" },
+  ].map((row, index) => ({
+    ...row,
+    price: 500,
+    link: `https://www.ebay.com/itm/${123000000001 + index}`,
+  }));
+  const result = readSnapshot({ listings: rows });
+  assert.deepEqual(
+    result.items.map((item) => item.category),
+    [
+      "printer",
+      "printer_bundle",
+      "parts_or_upgrade",
+      "parts_or_upgrade",
+      "parts_or_upgrade",
+      "printer_bundle",
+    ],
+  );
+});
+
 test("publication rejects the old empty-feed failure and allows verified empty captures", () => {
   assert.throws(
     () =>

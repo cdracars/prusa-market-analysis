@@ -71,15 +71,29 @@ function date(value: unknown): string | null {
 function category(row: Record<string, unknown>): Kind {
   const value = text(row.listing_kind);
   if (Object.hasOwn(kindNames, value)) return value as Kind;
+  if (row.category === "upgrade") return "parts_or_upgrade";
+  const title = text(row.title);
+  const [offer, ...extras] = title.split(
+    /\s+(?:with|w\/|includes?|plus|\+)\s+/i,
+  );
+  // "Filament 3D printer" describes a machine's printing process, not a spool.
+  const mainOffer = offer.replace(
+    /\bfilament(?=\s+(?:3[\s-]*d\s+)?printers?\b)/gi,
+    "",
+  );
   if (
-    /\b(upgrade|nozzle|hotend|sheet|build plate|spare|replacement|fan|screw|pads?|heater block|pulley|filament|sensor|enclosure)\b/i.test(
-      text(row.title),
-    ) ||
-    row.category === "upgrade"
+    /\b(upgrades?|nozzles?|hotends?|sheets?|build plates?|spares?|replacements?|fans?|screws?|pads?|heater blocks?|pulleys|pulley|filament|sensors?|enclosures?)\b/i.test(
+      mainOffer,
+    )
   )
     return "parts_or_upgrade";
-  if (/\bkit\b/i.test(text(row.title))) return "printer_kit";
-  return row.category === "printer" ? "printer" : "unclassified";
+  if (/\bkit\b/i.test(mainOffer)) return "printer_kit";
+  if (row.category !== "printer") return "unclassified";
+  return /\b(enclosures?|filament|mmu\d*|tools?|cameras?|spares?|nozzles?|accessories)\b/i.test(
+    extras.join(" "),
+  )
+    ? "printer_bundle"
+    : "printer";
 }
 export function readSnapshot(input: unknown): Snapshot {
   if (!record(input) || !Array.isArray(input.listings))
