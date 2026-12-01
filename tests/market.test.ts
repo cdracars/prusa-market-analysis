@@ -1,0 +1,77 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { comparableGroups, readSnapshot } from "../src/lib/market.ts";
+import { snapshot } from "./fixture.ts";
+
+test("new and old envelopes keep unknown shipping and legacy assumptions visible", () => {
+  const parsed = readSnapshot(snapshot);
+  assert.equal(parsed.items.length, 28);
+  assert.equal(parsed.items[0].category, "printer_kit");
+  assert.equal(parsed.items[0].shipping, null);
+  assert.equal(parsed.items[26].priceKind, "current_bid");
+  const old = readSnapshot({
+    timestamp: "2025-01-01T12:00:00",
+    listings: [
+      {
+        ...snapshot.listings[0],
+        listing_kind: undefined,
+        observed_at: undefined,
+      },
+    ],
+  });
+  assert.equal(old.legacy, true);
+  assert.equal(old.timestamp, null);
+  assert.equal(old.items[0].observedAt, null);
+});
+test("comparisons separate models, kinds, conditions, currencies and bidding", () => {
+  const parsed = readSnapshot(snapshot);
+  const groups = comparableGroups(parsed.items);
+  assert.equal(
+    groups.reduce((sum, group) => sum + group.count, 0),
+    28,
+  );
+  const kit = groups.find((group) => group.category === "printer_kit");
+  assert.equal(kit?.median, 300);
+  assert.equal(kit?.count, 1);
+  assert.equal(
+    groups.find((group) => group.priceKind === "current_bid")?.count,
+    1,
+  );
+  assert.equal(groups.find((group) => group.currency === "EUR")?.count, 1);
+});
+test("bad counts, ranges and unsafe URLs cannot masquerade as valid observations", () => {
+  assert.throws(() => readSnapshot({ ...snapshot, total_listings: 0 }));
+  assert.throws(() =>
+    readSnapshot({
+      listings: [{ ...snapshot.listings[0], price: "300 to 500" }],
+    }),
+  );
+  assert.throws(() =>
+    readSnapshot({
+      listings: [{ ...snapshot.listings[0], link: "javascript:alert(1)" }],
+    }),
+  );
+  const parsed = readSnapshot({
+    listings: [
+      snapshot.listings[0],
+      snapshot.listings[0],
+      { ...snapshot.listings[1], price: -1 },
+    ],
+  });
+  assert.equal(parsed.items.length, 1);
+  assert.equal(parsed.duplicates, 1);
+  assert.equal(parsed.rejected, 1);
+});
+test("conflicting IDs are excluded completely", () => {
+  const parsed = readSnapshot({
+    listings: [
+      snapshot.listings[0],
+      { ...snapshot.listings[0], price: 999 },
+      snapshot.listings[1],
+    ],
+  });
+  assert.deepEqual(
+    parsed.items.map((item) => item.id),
+    [snapshot.listings[1].item_id],
+  );
+});

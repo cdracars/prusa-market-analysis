@@ -35,10 +35,12 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '24'
 
       - name: Install dependencies
-        run: yarn
+        run: |
+          corepack enable
+          yarn install --immutable
 
       - name: Build Next.js app
         run: yarn build
