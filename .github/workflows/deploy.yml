@@ -34,7 +34,7 @@ jobs:
         env:
           NEXT_PUBLIC_BASE_PATH: /prusa-market-analysis
       - run: touch out/.nojekyll
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v4
         with:
           path: out
       - id: deployment
