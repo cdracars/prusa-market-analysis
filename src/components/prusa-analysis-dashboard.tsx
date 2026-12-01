@@ -33,6 +33,16 @@ import {
   type MarketItem,
   type Snapshot,
 } from "@/lib/market";
+import {
+  families,
+  familyOf,
+  familyName,
+  componentOf,
+  componentGroups,
+  type Family,
+} from "@/lib/taxonomy";
+import { PrinterSketch } from "./printer-sketch";
+import { Grid2X2, List, ArrowRight, Tag } from "lucide-react";
 import { ListingDialog } from "./listing-dialog";
 
 const PAGE_SIZE = 10;
@@ -46,6 +56,9 @@ export function PrusaAnalysisDashboard() {
     [source, setSource] = useState("Published feed");
   const [loading, setLoading] = useState(true),
     [error, setError] = useState("");
+  const [family, setFamily] = useState<Family | "all">("all");
+  const [component, setComponent] = useState("All components");
+  const [view, setView] = useState<"cards" | "table">("cards");
   const [scope, setScope] = useState("printers"),
     [query, setQuery] = useState("");
   const [model, setModel] = useState("all"),
@@ -61,6 +74,8 @@ export function PrusaAnalysisDashboard() {
     sequence = useRef(0),
     controller = useRef<AbortController | null>(null);
   function resetFilters() {
+    setFamily("all");
+    setComponent("All components");
     setQuery("");
     setModel("all");
     setKind("all");
@@ -153,7 +168,17 @@ export function PrusaAnalysisDashboard() {
     }
   }
   const items = useMemo(() => snapshot?.items ?? [], [snapshot]);
-  const models = [...new Set(items.map((i) => i.model))].sort((a, b) =>
+  const scopeItems = items.filter(
+    (item) =>
+      scope === "all" ||
+      (scope === "parts"
+        ? item.category === "parts_or_upgrade"
+        : ["printer", "printer_kit", "printer_bundle"].includes(item.category)),
+  );
+  const familyItems = scopeItems.filter(
+    (item) => family === "all" || familyOf(item) === family,
+  );
+  const models = [...new Set(familyItems.map((i) => i.model))].sort((a, b) =>
     a.localeCompare(b, undefined, { numeric: true }),
   );
   const conditions = [...new Set(items.map((i) => i.condition))].sort(),
@@ -171,6 +196,10 @@ export function PrusaAnalysisDashboard() {
                 ));
           return (
             inScope &&
+            (family === "all" || familyOf(item) === family) &&
+            (component === "All components" ||
+              (item.category === "parts_or_upgrade" &&
+                componentOf(item.title) === component)) &&
             (model === "all" || model === item.model) &&
             (kind === "all" || kind === item.category) &&
             (condition === "all" || condition === item.condition) &&
@@ -188,7 +217,19 @@ export function PrusaAnalysisDashboard() {
               ? (b.observedAt ?? "").localeCompare(a.observedAt ?? "")
               : a.price - b.price,
         ),
-    [items, scope, model, kind, condition, currency, format, query, sort],
+    [
+      items,
+      scope,
+      model,
+      kind,
+      condition,
+      currency,
+      format,
+      query,
+      sort,
+      family,
+      component,
+    ],
   );
   const pages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE)),
     currentPage = Math.min(page, pages),
@@ -210,6 +251,8 @@ export function PrusaAnalysisDashboard() {
       "item_id",
       "title",
       "model",
+      "family",
+      "component_group",
       "category",
       "price",
       "shipping_cost",
@@ -227,6 +270,8 @@ export function PrusaAnalysisDashboard() {
       i.id,
       i.title,
       i.model,
+      familyName(i),
+      i.category === "parts_or_upgrade" ? componentOf(i.title) : "",
       i.category,
       i.price,
       i.shipping,
@@ -260,7 +305,7 @@ export function PrusaAnalysisDashboard() {
           </span>
           <span>
             prusa<span className="brand-light">index</span>
-            <small>THE SECONDHAND MARKET</small>
+            <small>THE PRINTER AFTERMARKET</small>
           </span>
         </a>
         <div className="nav-label">WORKSPACE</div>
@@ -272,6 +317,9 @@ export function PrusaAnalysisDashboard() {
               aria-current={scope === id ? "page" : undefined}
               onClick={() => {
                 setScope(id);
+                setFamily("all");
+                setComponent("All components");
+                setModel("all");
                 setKind("all");
                 setPage(1);
               }}
@@ -285,19 +333,34 @@ export function PrusaAnalysisDashboard() {
           ))}
         </nav>
         <div className="sidebar-note">
-          <Layers3 size={21} />
-          <h3>
-            Every generation.
-            <br />
-            One workspace.
-          </h3>
+          <div className="nav-label">THE FIELD GUIDE</div>
+          <details className="taxonomy-guide">
+            <summary>
+              <Tag size={17} /> Know your categories
+            </summary>
+            <dl>
+              <dt>Family → model</dt>
+              <dd>MK / i3 ? MK4S. A lineage, then a specific machine.</dd>
+              <dt>Assembled printer</dt>
+              <dd>
+                A built machine. Working condition is recorded separately.
+              </dd>
+              <dt>Assembly kit</dt>
+              <dd>
+                A candidate complete printer kit. Contents still need checking.
+              </dd>
+              <dt>Printer bundle</dt>
+              <dd>A printer offered with extras, tools or accessories.</dd>
+              <dt>Parts & upgrades</dt>
+              <dd>Components and conversions for an existing printer.</dd>
+            </dl>
+          </details>
           <p>
-            From the original i3 to CORE ONE. Explore printers, kits and the
-            parts that keep them running.
+            Good hardware deserves
+            <br />
+            another great project.
           </p>
-          <span>
-            ALL PRUSA FAMILIES <ArrowUpRight size={13} />
-          </span>
+          <span>REBUILD / REPRINT / REPEAT</span>
         </div>
         <div className="source-mini">
           <span className="status-dot" />
@@ -319,14 +382,26 @@ export function PrusaAnalysisDashboard() {
         <main>
           <section className="page-heading">
             <div>
-              <div className="eyebrow">PRUSA MARKET EXPLORER</div>
-              <h1>Find your next build.</h1>
+              <div className="eyebrow">
+                <span className="hero-live-dot" /> THE PRUSA AFTERMARKET / VOL.
+                01
+              </div>
+              <h1>
+                Find your <em>next build.</em>
+              </h1>
               <p>
-                A clearer view of Prusa printers, complete kits and asking
-                prices.
+                Great machines. New chapters. Explore the Prusa ecosystem, from
+                your first MINI to your next big project.
               </p>
             </div>
+            <div className="hero-machine">
+              <PrinterSketch />
+              <span>ANOTHER LIFE. ANOTHER BUILD.</span>
+            </div>
             <div className="heading-actions">
+              <a className="button hero-cta" href="#listings">
+                Explore the inventory <ArrowRight size={17} />
+              </a>
               <button
                 className="button secondary"
                 onClick={() => fileRef.current?.click()}
@@ -396,6 +471,55 @@ export function PrusaAnalysisDashboard() {
             </div>
             <span className="capture-source">{source}</span>
           </section>
+          <section
+            className="family-section"
+            aria-label="Browse printer families"
+          >
+            <div className="family-section-heading">
+              <div>
+                <span className="eyebrow">START WITH A LINEAGE</span>
+                <h2>Find your family.</h2>
+              </div>
+              <span>Family → model → listing kind</span>
+            </div>
+            <div className="family-rail">
+              <button
+                aria-pressed={family === "all"}
+                className={`family-button ${family === "all" ? "chosen" : ""}`}
+                onClick={() => {
+                  setFamily("all");
+                  setModel("all");
+                  setPage(1);
+                }}
+              >
+                <Layers3 size={23} />
+                <strong>All families</strong>
+                <small>The whole ecosystem</small>
+              </button>
+              {families
+                .filter(
+                  (f) =>
+                    !["multi", "other"].includes(f.id) ||
+                    scopeItems.some((item) => familyOf(item) === f.id),
+                )
+                .map((f) => (
+                  <button
+                    key={f.id}
+                    aria-pressed={family === f.id}
+                    className={`family-button ${family === f.id ? "chosen" : ""}`}
+                    onClick={() => {
+                      setFamily(f.id);
+                      setModel("all");
+                      setPage(1);
+                    }}
+                  >
+                    <span className="family-code">{f.code}</span>
+                    <strong>{f.name}</strong>
+                    <small>{f.detail}</small>
+                  </button>
+                ))}
+            </div>
+          </section>
           <section className="metric-grid" aria-label="Filtered sample summary">
             <Metric
               title="Matching observations"
@@ -412,7 +536,7 @@ export function PrusaAnalysisDashboard() {
             <Metric
               title="Comparable groups"
               value={String(groups.length)}
-              detail="Model · kind · condition · format"
+              detail="Matched model, type & condition"
               icon={<SlidersHorizontal size={18} />}
             />
             <Metric
@@ -433,9 +557,7 @@ export function PrusaAnalysisDashboard() {
                   Explore the market{" "}
                   <span className="pill">{filtered.length}</span>
                 </h2>
-                <p>
-                  Observed prices. A starting point for your own comparison.
-                </p>
+                <p>Browse by what it is. Compare by what matters.</p>
               </div>
               <button
                 className="button text-button"
@@ -445,6 +567,63 @@ export function PrusaAnalysisDashboard() {
                 <Download size={15} />
                 Export CSV
               </button>
+            </div>
+            <div className="browse-controls">
+              <div className="kind-tabs" aria-label="Quick listing kinds">
+                <button
+                  aria-pressed={kind === "all"}
+                  onClick={() => {
+                    setKind("all");
+                    setComponent("All components");
+                    setPage(1);
+                  }}
+                >
+                  All kinds
+                </button>
+                {Object.entries(kindNames)
+                  .filter(
+                    ([key]) =>
+                      scope === "all" ||
+                      (scope === "parts"
+                        ? key === "parts_or_upgrade"
+                        : ["printer", "printer_kit", "printer_bundle"].includes(
+                            key,
+                          )),
+                  )
+                  .map(([key, name]) => (
+                    <button
+                      key={key}
+                      aria-pressed={kind === key}
+                      onClick={() => {
+                        setKind(key);
+                        setComponent("All components");
+                        setPage(1);
+                      }}
+                    >
+                      {name}
+                    </button>
+                  ))}
+              </div>
+              <div
+                className="view-switch"
+                role="group"
+                aria-label="Listing view"
+              >
+                <button
+                  aria-label="Card view"
+                  aria-pressed={view === "cards"}
+                  onClick={() => setView("cards")}
+                >
+                  <Grid2X2 size={18} />
+                </button>
+                <button
+                  aria-label="Table view"
+                  aria-pressed={view === "table"}
+                  onClick={() => setView("table")}
+                >
+                  <List size={19} />
+                </button>
+              </div>
             </div>
             <div className="search-toolbar">
               <label className="search-input">
@@ -485,6 +664,15 @@ export function PrusaAnalysisDashboard() {
               </label>
             </div>
             <div className="filters">
+              {(scope === "parts" || kind === "parts_or_upgrade") && (
+                <Select
+                  label="Component group"
+                  value={component}
+                  onChange={changeFilter(setComponent)}
+                  options={componentGroups.map((name) => [name, name])}
+                />
+              )}
+
               <Filter size={16} className="filter-symbol" />
               <Select
                 label="Model"
@@ -492,13 +680,6 @@ export function PrusaAnalysisDashboard() {
                 onChange={changeFilter(setModel)}
                 options={models.map((v) => [v, v])}
                 all="All models"
-              />
-              <Select
-                label="Listing kind"
-                value={kind}
-                onChange={changeFilter(setKind)}
-                options={Object.entries(kindNames)}
-                all="All kinds"
               />
               <Select
                 label="Condition"
@@ -522,6 +703,38 @@ export function PrusaAnalysisDashboard() {
               <button className="reset-button" onClick={resetFilters}>
                 Reset filters
               </button>
+            </div>
+            <div className="active-taxonomy">
+              <span>
+                {scope === "parts"
+                  ? "Parts & upgrades"
+                  : scope === "all"
+                    ? "All observations"
+                    : "Printers & kits"}
+              </span>
+              <ChevronRight size={13} />
+              <strong>
+                {family === "all"
+                  ? "All families"
+                  : families.find((f) => f.id === family)?.name}
+              </strong>
+              {model !== "all" && (
+                <>
+                  <ChevronRight size={13} />
+                  <span>{model}</span>
+                </>
+              )}
+              {family !== "all" && (
+                <button
+                  aria-label="Clear family filter"
+                  onClick={() => {
+                    setFamily("all");
+                    setPage(1);
+                  }}
+                >
+                  <X size={13} />
+                </button>
+              )}
             </div>
             <div aria-live="polite" className="result-caption">
               {priceNames[format as keyof typeof priceNames]} · {currency} ·{" "}
@@ -558,6 +771,71 @@ export function PrusaAnalysisDashboard() {
                 >
                   {snapshot ? "Reset filters" : "Open snapshot"}
                 </button>
+              </div>
+            ) : view === "cards" ? (
+              <div className="listing-grid">
+                {visible.map((item) => (
+                  <article key={item.id} className="listing-card">
+                    <div className="card-classification">
+                      <span>
+                        {item.category === "parts_or_upgrade"
+                          ? componentOf(item.title)
+                          : kindNames[item.category]}
+                      </span>
+                      <span className="condition-tag">{item.condition}</span>
+                    </div>
+                    <div className="card-machine">
+                      <div>
+                        <span className="eyebrow">
+                          {familyName(item)} / FAMILY
+                        </span>
+                        <strong>{item.model}</strong>
+                        <span className="card-diagram-note">
+                          FAMILY ILLUSTRATION
+                        </span>
+                      </div>
+                      <PrinterSketch compact />
+                    </div>
+                    <div className="card-body">
+                      <button
+                        className="listing-title"
+                        onClick={(event) => {
+                          returnFocus.current = event.currentTarget;
+                          setSelected(item);
+                        }}
+                      >
+                        {item.title}
+                      </button>
+                      <div className="card-price">
+                        <strong>{money(item.price, item.currency)}</strong>
+                        <span>{priceNames[item.priceKind]}</span>
+                      </div>
+                      <div className="card-shipping">
+                        {item.shipping === null
+                          ? "Shipping not recorded"
+                          : item.shipping === 0
+                            ? "Free shipping recorded"
+                            : `${money(item.shipping, item.currency)} shipping`}
+                      </div>
+                      <footer>
+                        <span>
+                          <Clock3 size={13} />
+                          {dateLabel(item.observedAt)}
+                        </span>
+                        <button
+                          className="card-detail"
+                          aria-label={`View details: ${item.title}`}
+                          onClick={(event) => {
+                            returnFocus.current = event.currentTarget;
+                            setSelected(item);
+                          }}
+                        >
+                          Details <ArrowUpRight size={17} />
+                        </button>
+                      </footer>
+                    </div>
+                  </article>
+                ))}
               </div>
             ) : (
               <div className="table-scroll">
@@ -683,8 +961,8 @@ export function PrusaAnalysisDashboard() {
                       <div className="landscape-label">
                         <strong>{g.model}</strong>
                         <span>
-                          {kindNames[g.category]} · {g.condition} · {g.count}{" "}
-                          {g.count === 1 ? "item" : "items"}
+                          {g.component ?? kindNames[g.category]} · {g.condition}{" "}
+                          · {g.count} {g.count === 1 ? "item" : "items"}
                         </span>
                       </div>
                       <div

@@ -96,3 +96,17 @@ with explicit zero totals on all captured pages may still publish an empty
 sample. This prevents the data repository's old empty legacy snapshot from
 silently erasing the recovery; fresh compatible data must be published there
 before the cross-repository update workflow can resume successfully.
+
+## Workshop interface and taxonomy
+
+The workshop interface adds a family browser, larger listing cards and an
+optional inventory table. Families lead into model filters; listing kinds stay
+separate from seller-recorded condition. Parts have component-purpose filters,
+and their price groups separate component purposes as well as model, condition,
+currency and price format. The filtered CSV includes family and component group.
+
+Family assignments follow a recorded model when available, with title-based
+fallback for unknown models. Cross-family and unknown cases remain visible.
+These are browsing inferences, not verified compatibility or kit completeness.
+The in-app field guide and GLOSSARY.md define the terms. Printer line art is
+explicitly labeled as a family illustration, not a product photograph.

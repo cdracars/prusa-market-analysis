@@ -1,3 +1,4 @@
+import { readFile } from "node:fs/promises";
 import { test, expect } from "@playwright/test";
 import { snapshot } from "./fixture";
 
@@ -5,6 +6,46 @@ test.beforeEach(async ({ page }) => {
   await page.route("**/data/current/listings.json", (route) =>
     route.fulfill({ json: snapshot }),
   );
+});
+
+test("family, model and component taxonomy combine with card and table views", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: /03 MINI/ }).click();
+  await expect(page.getByText("1–10 of 11 observations")).toBeVisible();
+  await expect(
+    page.getByLabel("Model", { exact: true }).locator("option"),
+  ).toHaveText(["All models", "MINI+"]);
+  await page.getByRole("button", { name: "Table view", exact: true }).click();
+  await expect(page.getByRole("table")).toBeVisible();
+  await page.getByRole("button", { name: "Card view", exact: true }).click();
+  await expect(page.locator(".listing-card")).toHaveCount(10);
+  await page
+    .getByRole("button", { name: "Parts & upgrades", exact: true })
+    .click();
+  await page
+    .getByLabel("Component group", { exact: true })
+    .selectOption("Toolhead & extrusion");
+  await expect(page.getByText("1–1 of 1 observations")).toBeVisible();
+  await page
+    .getByLabel("Component group", { exact: true })
+    .selectOption("Motion & frame");
+  await expect(
+    page.getByRole("heading", { name: "No listings match this view" }),
+  ).toBeVisible();
+  await page
+    .getByRole("button", { name: "All observations", exact: true })
+    .click();
+  await expect(
+    page.getByLabel("Component group", { exact: true }),
+  ).not.toBeVisible();
+  await page.getByText("Know your categories", { exact: true }).click();
+  await expect(
+    page.getByText("Working condition is recorded separately.", {
+      exact: false,
+    }),
+  ).toBeVisible();
 });
 test("explore, compare, inspect and export a bounded sample", async ({
   page,
@@ -47,7 +88,13 @@ test("explore, compare, inspect and export a bounded sample", async ({
   ).toBeFocused();
   const download = page.waitForEvent("download");
   await page.getByRole("button", { name: "Export CSV" }).click();
-  expect((await download).suggestedFilename()).toBe("prusa-observations.csv");
+  const exported = await download;
+  expect(exported.suggestedFilename()).toBe("prusa-observations.csv");
+  const downloadedPath = await exported.path();
+  if (!downloadedPath) throw new Error("CSV download has no local file");
+  const csv = await readFile(downloadedPath, "utf8");
+  expect(csv).toContain('"family","component_group"');
+  expect(csv.trim().split("\r\n")).toHaveLength(2);
   await page
     .getByRole("button", { name: "Reset filters", exact: true })
     .click();

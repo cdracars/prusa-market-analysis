@@ -1,5 +1,6 @@
 ﻿import type { Metadata } from "next";
 import "./globals.css";
+import "./workshop.css";
 export const metadata: Metadata = {
   title: "Prusa Index — Printers, Kits & Market Observations",
   description:

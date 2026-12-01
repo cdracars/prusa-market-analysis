@@ -1,3 +1,5 @@
+import { componentOf } from "./taxonomy.ts";
+
 export type Kind =
   | "printer"
   | "printer_kit"
@@ -32,10 +34,10 @@ export interface Snapshot {
 }
 export const kindNames: Record<Kind, string> = {
   printer: "Assembled printer",
-  printer_kit: "Printer kit",
+  printer_kit: "Assembly kit",
   printer_bundle: "Printer bundle",
   parts_or_upgrade: "Parts & upgrades",
-  unclassified: "Unclassified",
+  unclassified: "Needs review",
 };
 export const priceNames: Record<PriceKind, string> = {
   asking: "Asking price",
@@ -224,14 +226,21 @@ export function comparableGroups(items: MarketItem[]) {
       item.condition,
       item.currency,
       item.priceKind,
+      item.category === "parts_or_upgrade" ? componentOf(item.title) : null,
     ]);
-    groups.set(key, [...(groups.get(key) ?? []), item]);
+    const rows = groups.get(key);
+    if (rows) rows.push(item);
+    else groups.set(key, [item]);
   }
   return [...groups]
     .map(([key, rows]) => ({
       key,
       model: rows[0].model,
       category: rows[0].category,
+      component:
+        rows[0].category === "parts_or_upgrade"
+          ? componentOf(rows[0].title)
+          : null,
       condition: rows[0].condition,
       currency: rows[0].currency,
       priceKind: rows[0].priceKind,

@@ -8,7 +8,7 @@
     "start": "next start",
     "lint": "eslint src tests scripts/*.ts playwright.config.ts next.config.ts --max-warnings=0",
     "typecheck": "tsc --noEmit",
-    "test:unit": "node --experimental-strip-types --test tests/market.test.ts",
+    "test:unit": "node --experimental-strip-types --test tests/market.test.ts tests/taxonomy.test.ts",
     "test:e2e": "yarn build && playwright test"
   },
   "dependencies": {
