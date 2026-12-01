@@ -188,6 +188,33 @@ export function median(values: number[]): number | null {
     ? sorted[middle]
     : (sorted[middle - 1] + sorted[middle]) / 2;
 }
+
+export function validateForPublication(input: unknown): Snapshot {
+  const snapshot = readSnapshot(input);
+  if (snapshot.rejected)
+    throw new Error(
+      "Feed contains invalid observations; current data must be preserved.",
+    );
+  if (!snapshot.items.length) {
+    const coverage =
+      record(input) && record(input.coverage) ? input.coverage : null;
+    if (
+      !record(input) ||
+      input.schema_version !== 2 ||
+      !snapshot.timestamp ||
+      coverage?.route !== "local Wield" ||
+      !Array.isArray(coverage.pages) ||
+      !coverage.pages.length ||
+      !coverage.pages.every(
+        (page) =>
+          record(page) && page.reported_total === 0 && page.retained === 0,
+      )
+    ) {
+      throw new Error("Unverified empty feed; current data must be preserved.");
+    }
+  }
+  return snapshot;
+}
 export function comparableGroups(items: MarketItem[]) {
   const groups = new Map<string, MarketItem[]>();
   for (const item of items) {

@@ -82,3 +82,17 @@ still requires the user's browser extension approval. A saved hosted probe was
 replayed through the Python exporter and this TypeScript reader: 26 retained
 items, zero reader rejections, two printer bundles and 24 parts/upgrades. This is
 contract evidence, not a fresh local run or a Prusa-wide market estimate.
+
+The checked-in current feed was recovered from that saved probe: 26 observations
+(two printer bundles and 24 parts/upgrades), with three capture exclusions.
+It retains its original observation time and is labeled `Saved capture replay`.
+It is not a new all-Prusa collection. No synthetic verification fixtures were
+published as listing data.
+
+Before copying or committing incoming data, Update Data now runs
+`scripts/validate-feed.ts`. It rejects invalid rows and unverified empty feeds,
+preserving the last good webview snapshot. A dated schema-2 local collection
+with explicit zero totals on all captured pages may still publish an empty
+sample. This prevents the data repository's old empty legacy snapshot from
+silently erasing the recovery; fresh compatible data must be published there
+before the cross-repository update workflow can resume successfully.

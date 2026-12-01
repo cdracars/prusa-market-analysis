@@ -19,8 +19,14 @@ jobs:
           path: data-repo
           token: ${{ secrets.DATA_REPO_PAT }} # PAT with repo access
 
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
       - name: Copy data files
         run: |
+          node --experimental-strip-types scripts/validate-feed.ts data-repo/public/data/current/listings.json
           mkdir -p public/data
           cp -r data-repo/public/data/* public/data/
 
@@ -31,11 +37,6 @@ jobs:
           git add public/data
           git commit -m "Update data files" || exit 0
           git push
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: '24'
 
       - name: Install dependencies
         run: |

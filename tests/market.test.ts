@@ -1,7 +1,54 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { comparableGroups, readSnapshot } from "../src/lib/market.ts";
+import {
+  comparableGroups,
+  readSnapshot,
+  validateForPublication,
+} from "../src/lib/market.ts";
 import { snapshot } from "./fixture.ts";
+
+test("publication rejects the old empty-feed failure and allows verified empty captures", () => {
+  assert.throws(
+    () =>
+      validateForPublication({
+        timestamp: "2025-09-02T12:00:00Z",
+        total_listings: 0,
+        listings: [],
+      }),
+    /Unverified empty/,
+  );
+  assert.throws(
+    () =>
+      validateForPublication({ ...snapshot, total_listings: 0, listings: [] }),
+    /Unverified empty/,
+  );
+  assert.equal(
+    validateForPublication({
+      schema_version: 2,
+      timestamp: "2026-12-01T12:00:00Z",
+      total_listings: 0,
+      listings: [],
+      coverage: {
+        route: "local Wield",
+        pages: [{ reported_total: 0, retained: 0 }],
+      },
+    }).items.length,
+    0,
+  );
+});
+
+test("the checked-in web feed satisfies the reader contract", () => {
+  const value: unknown = JSON.parse(
+    readFileSync(
+      new URL("../public/data/current/listings.json", import.meta.url),
+      "utf8",
+    ),
+  );
+  const parsed = readSnapshot(value);
+  assert.equal(parsed.rejected, 0);
+  assert.ok(parsed.items.every((item) => Number.isFinite(item.price)));
+});
 
 test("new and old envelopes keep unknown shipping and legacy assumptions visible", () => {
   const parsed = readSnapshot(snapshot);

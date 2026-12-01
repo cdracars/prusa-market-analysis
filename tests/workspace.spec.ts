@@ -120,3 +120,27 @@ test("mobile controls, empty views and keyboard access", async ({ page }) => {
     fullPage: true,
   });
 });
+
+test("the bundled recovered feed loads without a mocked data route", async ({
+  page,
+}) => {
+  await page.unroute("**/data/current/listings.json");
+  await page.goto("/");
+  await expect(page.getByLabel("Snapshot status")).toContainText("capture");
+  await expect(page.locator(".error-banner")).not.toBeVisible();
+  await expect(page.locator(".capture-source")).toHaveText("Published feed");
+  await page.screenshot({
+    path: "test-results/prusa-index-recovered-desktop.png",
+    fullPage: true,
+  });
+  await page.setViewportSize({ width: 390, height: 844 });
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  ).toBe(true);
+  await page.screenshot({
+    path: "test-results/prusa-index-recovered-mobile.png",
+    fullPage: true,
+  });
+});
