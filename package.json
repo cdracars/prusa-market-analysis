@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "next build",
+    "build": "node --experimental-strip-types scripts/write-build-info.ts && next build",
     "start": "next start",
     "lint": "eslint src tests scripts/*.ts playwright.config.ts next.config.ts --max-warnings=0",
     "typecheck": "tsc --noEmit",

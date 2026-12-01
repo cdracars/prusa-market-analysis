@@ -1,4 +1,4 @@
-﻿# Prusa Index
+# Prusa Index
 
 A local-friendly market workspace for saved Prusa printer, complete-kit, bundle
 and parts observations. Built with Next.js 15, React 19 and TypeScript. The UI
@@ -110,3 +110,13 @@ fallback for unknown models. Cross-family and unknown cases remain visible.
 These are browsing inferences, not verified compatibility or kit completeness.
 The in-app field guide and GLOSSARY.md define the terms. Printer line art is
 explicitly labeled as a family illustration, not a product photograph.
+
+## Deployment
+
+Merging into `main` runs Publish Prusa Index, which validates and deploys this
+repository's checked-in snapshot through GitHub Pages' native Actions deployment.
+It does not import upstream data. Update Data remains the separate guarded
+upstream-import workflow. Both publishers share a concurrency group.
+
+Every build writes `build-info.json` with its source commit and build time so
+the deployed version can be verified. This generated file is not source data.
