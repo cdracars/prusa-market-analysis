@@ -1,106 +1,101 @@
-// src/components/listing-dialog.tsx
 import {
   Dialog,
   DialogContent,
   DialogHeader,
   DialogTitle,
+  DialogDescription,
 } from "@/components/ui/dialog";
-import { ExternalLink } from "lucide-react";
-import type { Listing } from "@/types/listing";
-
-interface ListingDialogProps {
-  listing: Listing | null;
-  isOpen: boolean;
-  onClose: () => void;
-}
-
+import { ArrowUpRight, Clock3 } from "lucide-react";
+import {
+  dateLabel,
+  kindNames,
+  money,
+  priceNames,
+  type MarketItem,
+} from "@/lib/market";
 export function ListingDialog({
   listing,
   isOpen,
   onClose,
-}: ListingDialogProps) {
+  onReturnFocus,
+}: {
+  listing: MarketItem | null;
+  isOpen: boolean;
+  onClose: () => void;
+  onReturnFocus: () => void;
+}) {
   if (!listing) return null;
-
-  const standoutFeatures = [];
-  if (listing.price_vs_official && listing.price_vs_official < -100) {
-    standoutFeatures.push("Significantly below MSRP");
-  }
-  if (listing.rating_percent && listing.rating_percent > 98) {
-    standoutFeatures.push("Highly rated seller");
-  }
-  if (listing.feedback_count && listing.feedback_count > 1000) {
-    standoutFeatures.push("Experienced seller");
-  }
-
   return (
-    <Dialog open={isOpen} onOpenChange={() => onClose()}>
-      <DialogContent className="max-w-2xl">
+    <Dialog
+      open={isOpen}
+      onOpenChange={(open) => {
+        if (!open) onClose();
+      }}
+    >
+      <DialogContent
+        className="listing-modal"
+        onCloseAutoFocus={(event) => {
+          event.preventDefault();
+          onReturnFocus();
+        }}
+      >
         <DialogHeader>
+          <span className="eyebrow">
+            {listing.model} / {kindNames[listing.category]}
+          </span>
           <DialogTitle>{listing.title}</DialogTitle>
+          <DialogDescription>
+            Saved eBay observation · item {listing.id}. Availability is
+            unverified.
+          </DialogDescription>
         </DialogHeader>
-        <div className="space-y-4">
-          <div className="grid grid-cols-2 gap-4">
-            <div>
-              <h3 className="font-semibold">Price Details</h3>
-              <div className="space-y-1">
-                <p>Base Price: ${listing.price.toFixed(2)}</p>
-                {listing.shipping_cost !== null && (
-                  <p>Shipping: ${listing.shipping_cost.toFixed(2)}</p>
-                )}
-                {listing.total_cost !== null && (
-                  <p>Total: ${listing.total_cost.toFixed(2)}</p>
-                )}
-                {listing.price_vs_official !== null && (
-                  <p
-                    className={
-                      listing.price_vs_official < 0
-                        ? "text-green-600"
-                        : "text-red-600"
-                    }
-                  >
-                    vs MSRP: ${listing.price_vs_official.toFixed(2)}
-                  </p>
-                )}
-              </div>
-            </div>
-            <div>
-              <h3 className="font-semibold">Seller Information</h3>
-              <div className="space-y-1">
-                {listing.rating_percent && (
-                  <p>Rating: {listing.rating_percent}%</p>
-                )}
-                {listing.feedback_count && (
-                  <p>Feedback: {listing.feedback_count}</p>
-                )}
-                <p>Info: {listing.seller_info}</p>
-              </div>
-            </div>
-          </div>
-
-          {standoutFeatures.length > 0 && (
-            <div>
-              <h3 className="font-semibold">Standout Features</h3>
-              <ul className="list-disc list-inside">
-                {standoutFeatures.map((feature, index) => (
-                  <li key={index} className="text-green-600">
-                    {feature}
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-
-          <div className="pt-4 flex justify-end">
-            <a
-              href={listing.link}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-2 px-4 py-2 bg-blue-500 text-white rounded-md hover:bg-blue-600 transition-colors"
-            >
-              View Listing <ExternalLink size={16} />
-            </a>
-          </div>
+        <div className="modal-price">
+          <strong>{money(listing.price, listing.currency)}</strong>
+          <span>{priceNames[listing.priceKind]}</span>
         </div>
+        <dl className="detail-grid">
+          <div>
+            <dt>Recorded condition</dt>
+            <dd>{listing.condition}</dd>
+          </div>
+          <div>
+            <dt>Shipping</dt>
+            <dd>
+              {listing.shipping === null
+                ? "Not recorded"
+                : money(listing.shipping, listing.currency)}
+            </dd>
+          </div>
+          <div>
+            <dt>Price with shipping</dt>
+            <dd>
+              {listing.shipping === null
+                ? "Unknown"
+                : money(listing.price + listing.shipping, listing.currency)}
+            </dd>
+          </div>
+          <div>
+            <dt>Observed</dt>
+            <dd>{dateLabel(listing.observedAt)}</dd>
+          </div>
+        </dl>
+        <div className="modal-note">
+          <Clock3 size={18} />
+          <p>
+            {listing.timeBasis}. This is an asking price or bid, not a completed
+            sale. Taxes and fees are excluded. Check kit contents and
+            availability on eBay.
+          </p>
+        </div>
+        <a
+          className="button primary modal-link"
+          href={listing.link}
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          View on eBay
+          <ArrowUpRight size={17} />
+        </a>
       </DialogContent>
     </Dialog>
   );

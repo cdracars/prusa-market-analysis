@@ -1,149 +1,122 @@
-# Prusa Market Analysis Dashboard
+# Prusa Index
 
-A real-time market analysis dashboard for tracking Prusa 3D printer and upgrade prices across various platforms. This tool helps users identify market trends, price patterns, and exceptional deals in the 3D printing ecosystem.
+A local-friendly market workspace for saved Prusa printer, complete-kit, bundle
+and parts observations. Built with Next.js 15, React 19 and TypeScript. The UI
+is statically exported for GitHub Pages; it does not scrape eBay or need keys.
 
-View the live dashboard: [https://cdracars.github.io/prusa-market-analysis](https://cdracars.github.io/prusa-market-analysis)
+## Develop and verify
 
-## Features
+Use Node.js 24 and the pinned Yarn 4.6 release:
 
-### Comprehensive Market Overview
-- Real-time tracking of printer and upgrade listings
-- Price comparison against MSRP
-- Shipping cost analysis
-- Seller reliability metrics
-- Auction status monitoring
-
-### Model-Specific Analytics
-- Individual model price trends
-- Deal identification
-- Market availability tracking
-- Price distribution analysis
-- Shipping cost patterns
-
-### Upgrade Market Analysis
-- Categorized upgrade tracking
-- Price trend visualization
-- Vendor comparison
-- Deal spotting
-- Category-specific insights
-
-### Interactive Features
-- Detailed listing view
-- Real-time price updates
-- Auction time tracking
-- Seller verification
-- Direct listing access
-
-## Technical Implementation
-
-### Core Technologies
-- Next.js 14
-- React
-- TypeScript
-- Tailwind CSS
-- Recharts
-- ShadcnUI Components
-
-### Data Processing
-- Real-time data fetching
-- Price normalization
-- Shipping cost calculation
-- Market trend analysis
-- Deal identification algorithms
-
-### User Interface
-- Responsive design
-- Interactive charts
-- Tabbed navigation
-- Modal dialogs
-- Real-time updates
-
-## Development Setup
-
-1. Clone the repository:
-```bash
-git clone https://github.com/cdracars/prusa-market-analysis.git
-cd prusa-market-analysis
+```powershell
+corepack yarn install --immutable
+corepack yarn dev
+corepack yarn typecheck
+corepack yarn lint
+corepack yarn test:unit
+corepack yarn playwright install chromium
+corepack yarn test:e2e
 ```
 
-2. Install dependencies:
+`test:e2e` builds first, then exercises the actual static export using a temporary
+loopback-only Python HTTP server. Python 3 must be available. Tests cover desktop
+and mobile layouts, search/filtering, pagination, details and keyboard focus,
+CSV export, local import, and failed-refresh recovery. Fixtures are synthetic;
+they are intercepted by tests and never copied to public market data. Screenshots
+and traces are under `test-results/`, ignored by Git.
 
-Using Yarn (preferred):
-```bash
-yarn install
+## Bring in a collection
+
+The page reads `public/data/current/listings.json`. It also has **Open snapshot**,
+which parses a selected JSON file locally in memory without uploading it.
+**Reload feed** rereads the published file; it does not collect new eBay results.
+
+With `ebay_prusa_scrapper` cloned alongside this repository, load its prepared
+Wield extension in your own browser, then run `scripts/refresh-market.cmd`.
+It performs one bounded local collection and writes this webview's feed. Start
+`yarn dev` and select **Reload feed** after collection completes.
+
+The equivalent command from the scraper repository is:
+
+```powershell
+uv run --locked prusa-market collect --web-data "C:\Users\cdrac\code\prusa-market-analysis\public\data"
 ```
 
-Using npm:
-```bash
-npm install
+A completed collection can be exported again without new reads:
+
+```powershell
+uv run --locked prusa-market export-web "C:\path\to\capture\receipt.json" --web-data "C:\Users\cdrac\code\prusa-market-analysis\public\data"
 ```
 
-3. Run the development server:
+The collector writes `current/listings.json`, `historical/YYYY/MM/listings_*.json`
+and `metadata.json`. The old `timestamp`, `total_listings`, `listings` envelope and
+numeric `price`/`shipping_cost`/`total_cost` fields remain compatible. Schema 2
+adds `listing_kind`, `currency`, `condition`, `price_kind`, `observed_at`,
+`time_basis` and bounded-search `coverage`. Unknown shipping and missing seller,
+MSRP or auction-end information remain null. Private capture paths stay local.
 
-Using Yarn:
-```bash
-yarn dev
-```
+## Reading the market
 
-Using npm:
-```bash
-npm run dev
-```
+- Printer, kit, bundle and accessory groups stay distinct. Categories and kit
+  completeness are inferred, not verified.
+- Asking prices, current bids and mixed formats are filtered separately.
+- Comparable groups separate model, listing kind, condition, currency and format.
+  The price landscape shows their median and observed range, not a valuation.
+- Old or undated captures are visibly marked. Legacy timestamps without timezones
+  remain uncertain. Availability, seller quality and completed sale prices are
+  not inferred from a saved result.
+- Invalid rows and duplicate conflicts are reported. A failed reload or import
+  retains the last successfully loaded snapshot. CSV export uses the filtered view.
 
-4. Open [http://localhost:3000](http://localhost:3000) in your browser.
+## Publishing
 
-## Package Manager Notes
+`NEXT_PUBLIC_BASE_PATH=/prusa-market-analysis yarn build` produces a GitHub Pages
+build under `out/`. Assets and feed requests share that base path. The existing
+Update Data workflow copies feeds from `ebay_prusa_scrapper`'s default branch
+and deploys; local collection does not commit, push or dispatch that workflow.
+To use that route, publish a reviewed compatible feed in that data repository
+first. A local file import changes only the current browser view.
 
-This project can be used with either Yarn or npm. While both package managers will work, we recommend using Yarn for the following reasons:
+Fresh local Wield acquisition
+still requires the user's browser extension approval. A saved hosted probe was
+replayed through the Python exporter and this TypeScript reader: 26 retained
+items, zero reader rejections, two printer bundles and 24 parts/upgrades. This is
+contract evidence, not a fresh local run or a Prusa-wide market estimate.
 
-- Faster installation times
-- More reliable dependency resolution
-- Better caching mechanism
-- Parallel package downloads
-- Consistent installations across different machines
+The checked-in current feed was recovered from that saved probe: 26 observations
+(two printer bundles and 24 parts/upgrades), with three capture exclusions.
+It retains its original observation time and is labeled `Saved capture replay`.
+It is not a new all-Prusa collection. No synthetic verification fixtures were
+published as listing data.
 
-If switching between package managers, make sure to:
-1. Delete the existing `node_modules` directory
-2. Delete the package manager lock file (`yarn.lock` or `package-lock.json`)
-3. Run a fresh install with your preferred package manager
+Before copying or committing incoming data, Update Data now runs
+`scripts/validate-feed.ts`. It rejects invalid rows and unverified empty feeds,
+preserving the last good webview snapshot. A dated schema-2 local collection
+with explicit zero totals on all captured pages may still publish an empty
+sample. This prevents the data repository's old empty legacy snapshot from
+silently erasing the recovery; fresh compatible data must be published there
+before the cross-repository update workflow can resume successfully.
 
-## Project Structure
+## Workshop interface and taxonomy
 
-```
-prusa-market-analysis/
-├── app/
-│   ├── layout.tsx
-│   ├── page.tsx
-│   └── globals.css
-├── components/
-│   ├── listing-dialog.tsx
-│   ├── prusa-analysis-dashboard.tsx
-│   └── ui/
-├── lib/
-│   └── utils.ts
-├── types/
-│   └── listing.ts
-└── utils/
-    └── process-data.ts
-```
+The workshop interface adds a family browser, larger listing cards and an
+optional inventory table. Families lead into model filters; listing kinds stay
+separate from seller-recorded condition. Parts have component-purpose filters,
+and their price groups separate component purposes as well as model, condition,
+currency and price format. The filtered CSV includes family and component group.
 
-## Contributing
+Family assignments follow a recorded model when available, with title-based
+fallback for unknown models. Cross-family and unknown cases remain visible.
+These are browsing inferences, not verified compatibility or kit completeness.
+The in-app field guide and GLOSSARY.md define the terms. Printer line art is
+explicitly labeled as a family illustration, not a product photograph.
 
-1. Fork the repository
-2. Create your feature branch (`git checkout -b feature/AmazingFeature`)
-3. Commit your changes (`git commit -m 'Add some AmazingFeature'`)
-4. Push to the branch (`git push origin feature/AmazingFeature`)
-5. Open a Pull Request
+## Deployment
 
-Note: Please ensure you're using the same package manager as specified in the project's lock file to maintain consistency.
+Merging into `main` runs Publish Prusa Index, which validates and deploys this
+repository's checked-in snapshot through GitHub Pages' native Actions deployment.
+It does not import upstream data. Update Data remains the separate guarded
+upstream-import workflow. Both publishers share a concurrency group.
 
-## License
-
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
-
-## Acknowledgments
-
-- [Prusa Research](https://www.prusa3d.com/) for their excellent 3D printers
-- [ShadcnUI](https://ui.shadcn.com/) for the component library
-- [Recharts](https://recharts.org/) for charting capabilities
-- [Radix UI](https://www.radix-ui.com/) for accessible primitives
+Every build writes `build-info.json` with its source commit and build time so
+the deployed version can be verified. This generated file is not source data.
