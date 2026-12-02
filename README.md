@@ -61,7 +61,13 @@ MSRP or auction-end information remain null. Private capture paths stay local.
   completeness are inferred, not verified.
 - Asking prices, current bids and mixed formats are filtered separately.
 - Comparable groups separate model, listing kind, condition, currency and format.
-  The price landscape shows their median and observed range, not a valuation.
+  The price landscape shows a recency-weighted median and full observed range,
+  not a valuation. Weight halves every seven days, with a 0.1% floor; undated,
+  uncertain and future observations carry only 0.1%. Groups rank by summed weight
+  rather than raw count. Groups without reliable observations in the last 28 days
+  are marked old or uncertain. Counts and ranges retain history. Age refers to
+  the observation, not the printer generation. Old-only groups are not current
+  price estimates.
 - Old or undated captures are visibly marked. Legacy timestamps without timezones
   remain uncertain. Availability, seller quality and completed sale prices are
   not inferred from a saved result.

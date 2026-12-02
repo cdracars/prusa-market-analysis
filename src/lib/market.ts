@@ -205,6 +205,27 @@ export function median(values: number[]): number | null {
     : (sorted[middle - 1] + sorted[middle]) / 2;
 }
 
+export function recencyWeight(item: MarketItem, now = Date.now()): number {
+  const observed = item.observedAt ? Date.parse(item.observedAt) : NaN;
+  const age = (now - observed) / 86400000;
+  if (!Number.isFinite(age) || age < 0 || /unknown/i.test(item.timeBasis))
+    return 0.001;
+  return Math.max(0.001, 2 ** (-age / 7));
+}
+
+function weightedMedian(rows: MarketItem[], now: number): number {
+  const sorted = [...rows].sort((a, b) => a.price - b.price);
+  const total = sorted.reduce((sum, row) => sum + recencyWeight(row, now), 0);
+  let cumulative = 0;
+  for (let index = 0; index < sorted.length; index++) {
+    cumulative += recencyWeight(sorted[index], now);
+    if (Math.abs(cumulative - total / 2) <= total * 1e-12 && sorted[index + 1])
+      return (sorted[index].price + sorted[index + 1].price) / 2;
+    if (cumulative > total / 2) return sorted[index].price;
+  }
+  return sorted[sorted.length - 1].price;
+}
+
 export function validateForPublication(input: unknown): Snapshot {
   const snapshot = readSnapshot(input);
   if (snapshot.rejected)
@@ -231,7 +252,7 @@ export function validateForPublication(input: unknown): Snapshot {
   }
   return snapshot;
 }
-export function comparableGroups(items: MarketItem[]) {
+export function comparableGroups(items: MarketItem[], now = Date.now()) {
   const groups = new Map<string, MarketItem[]>();
   for (const item of items) {
     const key = JSON.stringify([
@@ -259,11 +280,19 @@ export function comparableGroups(items: MarketItem[]) {
       currency: rows[0].currency,
       priceKind: rows[0].priceKind,
       count: rows.length,
-      median: median(rows.map((r) => r.price))!,
+      effectiveCount: rows.reduce(
+        (sum, row) => sum + recencyWeight(row, now),
+        0,
+      ),
+      historicalOnly: rows.every((row) => recencyWeight(row, now) < 0.0625),
+      median: weightedMedian(rows, now),
       low: Math.min(...rows.map((r) => r.price)),
       high: Math.max(...rows.map((r) => r.price)),
     }))
-    .sort((a, b) => b.count - a.count || a.model.localeCompare(b.model));
+    .sort(
+      (a, b) =>
+        b.effectiveCount - a.effectiveCount || a.model.localeCompare(b.model),
+    );
 }
 export function money(value: number | null, currency = "USD"): string {
   if (value === null) return "Unknown";

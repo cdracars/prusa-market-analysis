@@ -950,7 +950,7 @@ export function PrusaAnalysisDashboard() {
                 <div>
                   <div className="eyebrow">COMPARE LIKE WITH LIKE</div>
                   <h2>Price landscape</h2>
-                  <p>Median and range within each comparable group.</p>
+                  <p>Recency-weighted median and full observed range.</p>
                 </div>
                 <span className="pill">{currency}</span>
               </div>
@@ -963,12 +963,14 @@ export function PrusaAnalysisDashboard() {
                         <span>
                           {g.component ?? kindNames[g.category]} · {g.condition}{" "}
                           · {g.count} {g.count === 1 ? "item" : "items"}
+                          {g.historicalOnly &&
+                            " · Old or uncertain evidence only"}
                         </span>
                       </div>
                       <div
                         className="range-track"
                         role="img"
-                        aria-label={`${g.model}: median ${money(g.median, g.currency)}, range ${money(g.low, g.currency)} to ${money(g.high, g.currency)}, ${priceNames[g.priceKind]}`}
+                        aria-label={`${g.model}: recency-weighted median ${money(g.median, g.currency)}, range ${money(g.low, g.currency)} to ${money(g.high, g.currency)}, ${priceNames[g.priceKind]}`}
                       >
                         <div
                           className="range-line"
@@ -984,7 +986,7 @@ export function PrusaAnalysisDashboard() {
                       </div>
                       <div className="landscape-price">
                         <strong>{money(g.median, g.currency)}</strong>
-                        <small>{priceNames[g.priceKind]} median</small>
+                        <small>{priceNames[g.priceKind]} weighted median</small>
                       </div>
                     </div>
                   ))}
@@ -997,9 +999,13 @@ export function PrusaAnalysisDashboard() {
               <p className="chart-note">
                 <span className="legend-line" />
                 Observed range <span className="legend-dot" />
-                Median{" "}
+                Weighted median{" "}
                 <span>
-                  Top six groups by sample size. Small samples are not market
+                  Top six groups by recency-weighted sample size. Weight halves
+                  every 7 days, down to 0.1%; undated or future observations
+                  also receive 0.1%. Groups with no reliable observations within
+                  28 days are marked old or uncertain. Ranges retain all
+                  observations. Small or old samples are not current market
                   valuations.
                 </span>
               </p>

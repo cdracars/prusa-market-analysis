@@ -4,9 +4,62 @@ import { test } from "node:test";
 import {
   comparableGroups,
   readSnapshot,
+  recencyWeight,
   validateForPublication,
 } from "../src/lib/market.ts";
 import { snapshot } from "./fixture.ts";
+
+test("fresh prices outweigh old volume while history and ranges survive", () => {
+  const now = Date.parse("2026-12-01T12:00:00Z");
+  const base = readSnapshot(snapshot).items[3];
+  const old = Array.from({ length: 20 }, (_, index) => ({
+    ...base,
+    id: String(index),
+    price: 100,
+  }));
+  const fresh = {
+    ...base,
+    id: "fresh",
+    price: 500,
+    observedAt: new Date(now).toISOString(),
+  };
+  const undated = { ...base, id: "undated", price: 900, observedAt: null };
+  const items = [...old, fresh, undated];
+  const group = comparableGroups(items, now)[0];
+  assert.equal(group.median, 500);
+  assert.equal(group.count, 22);
+  assert.equal(group.low, 100);
+  assert.equal(group.high, 900);
+  assert.ok(Math.abs(group.effectiveCount - 1.021) < 1e-10);
+  assert.equal(group.historicalOnly, false);
+  assert.equal(items.length, 22);
+  assert.equal(recencyWeight(fresh, now + 7 * 86400000), 0.5);
+  assert.equal(
+    recencyWeight({ ...fresh, timeBasis: "Capture timezone unknown" }, now),
+    0.001,
+  );
+  assert.equal(recencyWeight(fresh, now - 86400000), 0.001);
+});
+
+test("old-only prices stay labelled and recent groups rank above old volume", () => {
+  const now = Date.parse("2026-12-01T12:00:00Z");
+  const base = readSnapshot(snapshot).items[3];
+  const old = Array.from({ length: 20 }, (_, index) => ({
+    ...base,
+    id: String(index),
+    price: index < 10 ? 100 : 500,
+  }));
+  const groups = comparableGroups(
+    [
+      ...old,
+      { ...base, model: "MK3S", observedAt: new Date(now).toISOString() },
+    ],
+    now,
+  );
+  assert.equal(groups[0].model, "MK3S");
+  assert.equal(groups[1].historicalOnly, true);
+  assert.equal(groups[1].median, 300);
+});
 
 test("legacy whole printers survive material descriptions and bundled accessories", () => {
   const rows = [
